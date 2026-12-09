@@ -10,6 +10,8 @@ tmp="$(mktemp -d)"
 cp -R dist/. "$tmp"
 cd "$tmp"
 git init -q -b gh-pages
+git config user.name "$(git -C "$OLDPWD" config user.name)"
+git config user.email "$(git -C "$OLDPWD" config user.email)"
 git add -A
 git commit -qm "Deploy $(date -u +%Y-%m-%dT%H:%MZ)"
 git push -q -f "$remote" gh-pages
