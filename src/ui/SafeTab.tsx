@@ -14,9 +14,14 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
   const [code, setCode] = useStored<number | ''>('code', '');
   const [gained, setGained] = useStored<number | ''>('gained', 0);
   const [adInput, setAdInput] = useStored<number | ''>('adBonus', 13);
-  const [mults, setMults] = useStored<Array<{ value: number | ''; label: string }>>('multipliers', [
-    { value: '', label: '' },
-  ]);
+  type MultRow = { value: number | ''; label: string };
+  const [normalMults, setNormalMults] = useStored<MultRow[]>('multipliers', [{ value: '', label: '' }]);
+  const [grailMults, setGrailMults] = useStored<MultRow[]>('grailMultipliers', [{ value: '', label: '' }]);
+  const [grail, setGrail] = useStored<boolean>('grail', false);
+  // The Grail set is kept apart: the game rounds those numbers, so they can't be worked out from the normal ones.
+  const mults = grail ? grailMults : normalMults;
+  const setMults = grail ? setGrailMults : setNormalMults;
+  const grailEmpty = grail && !grailMults.some((m) => m.value !== '' && m.value > 0);
   // Names only matter when there is more than one multiplier to tell apart.
   const showLabels = mults.length > 1;
 
@@ -81,8 +86,15 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
       </div>
 
       <fieldset class="mults">
-        <legend>{showLabels ? t.multipliersMany : t.multipliers}</legend>
-        <small>{t.multipliersHint}</small>
+        <legend>
+          {showLabels ? t.multipliersMany : t.multipliers}
+          {grail ? ` ${t.withGrail}` : ''}
+        </legend>
+        <label class="check-row">
+          <input type="checkbox" checked={grail} onChange={(e) => setGrail(e.currentTarget.checked)} />
+          <span>{t.grail}</span>
+        </label>
+        <small class={grailEmpty ? 'grail-hint' : ''}>{grailEmpty ? t.grailHint : t.multipliersHint}</small>
         {mults.map((m, i) => (
           <div class={`mult-row ${showLabels ? '' : 'single'}`} key={i}>
             <span class="times" aria-hidden="true">×</span>
