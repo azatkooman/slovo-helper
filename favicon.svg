@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#e8edf1"/>
+  <rect x="76" y="96" width="360" height="340" rx="56" fill="#b8862b"/>
+  <rect x="76" y="76" width="360" height="330" rx="56" fill="#ffffff"/>
+  <text x="256" y="320" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="240" fill="#1e2840">С</text>
+</svg>
