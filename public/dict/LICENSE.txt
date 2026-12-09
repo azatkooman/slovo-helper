@@ -1,0 +1,8 @@
+ru.txt is built by scripts/build_dict.py from:
+
+- OpenCorpora dictionary (https://opencorpora.org), via pymorphy3-dicts-ru.
+  License: CC BY-SA 3.0.
+- hermitdave/FrequencyWords, ru_50k.txt (https://github.com/hermitdave/FrequencyWords),
+  used for word order. License: CC BY-SA 4.0.
+
+ru.txt is shared under CC BY-SA 4.0.
