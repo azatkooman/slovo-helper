@@ -233,3 +233,4 @@ button.solve {
 .picks::before { content: attr(aria-label); font-size: 0.8rem; color: var(--ink-soft); }
 .show-path { display: inline-flex; align-items: center; gap: 0.45rem; background: none; border: 1.5px solid transparent; border-radius: 0.5rem; padding: 0.3rem 0.5rem; cursor: pointer; }
 .picks li.shown .show-path { border-color: var(--ink); }
+.mult-row.single { grid-template-columns: auto 1fr; }

@@ -16,13 +16,15 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
   const [gained, setGained] = useStored<number | ''>('gained', 0);
   const [clanLevel, setClanLevel] = useStored<number | ''>('clanLevel', '');
   const [mults, setMults] = useStored<Array<{ value: number | ''; label: string }>>('multipliers', [
-    { value: '', label: 'обычный' },
+    { value: '', label: '' },
   ]);
+  // Names only matter when there is more than one multiplier to tell apart.
+  const showLabels = mults.length > 1;
 
   const adBonus = clanLevel === '' || clanLevel <= 0 ? 0 : adBonusForClanLevel(clanLevel);
   const valid: Multiplier[] = mults
     .filter((m) => m.value !== '' && m.value > 0)
-    .map((m) => ({ value: m.value as number, label: m.label }));
+    .map((m) => ({ value: m.value as number, label: showLabels ? m.label.trim() : '' }));
 
   const result = useMemo(() => {
     if (code === '' || valid.length === 0) return null;
@@ -62,10 +64,10 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
       </div>
 
       <fieldset class="mults">
-        <legend>{t.multipliers}</legend>
+        <legend>{showLabels ? t.multipliersMany : t.multipliers}</legend>
         <small>{t.multipliersHint}</small>
         {mults.map((m, i) => (
-          <div class="mult-row" key={i}>
+          <div class={`mult-row ${showLabels ? '' : 'single'}`} key={i}>
             <span class="times" aria-hidden="true">×</span>
             <input
               aria-label={`${t.multipliers} ${i + 1}`}
@@ -74,13 +76,16 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
               value={m.value === '' ? '' : String(m.value)}
               onInput={(e) => setMult(i, { value: toInt(e.currentTarget.value) })}
             />
-            <input
-              aria-label={t.multiplierLabel}
-              class="mult-label"
-              value={m.label}
-              onInput={(e) => setMult(i, { label: e.currentTarget.value })}
-            />
-            {mults.length > 1 && (
+            {showLabels && (
+              <input
+                aria-label={t.multiplierLabel}
+                class="mult-label"
+                placeholder={t.multiplierLabelHint}
+                value={m.label}
+                onInput={(e) => setMult(i, { label: e.currentTarget.value })}
+              />
+            )}
+            {showLabels && (
               <button class="ghost" onClick={() => setMults(mults.filter((_, j) => j !== i))}>
                 {t.remove}
               </button>
