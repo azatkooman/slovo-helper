@@ -35,9 +35,12 @@ python scripts/build_dict.py ru_50k.txt public/dict/ru.txt
 
 ## Deploy (free)
 
-Push to a GitHub repo, then in the repo settings set **Pages → Source** to
-**GitHub Actions**. `.github/workflows/deploy.yml` tests, builds and publishes on every push
-to `main`.
+Live at https://azatkooman.github.io/slovo-helper/
+
+`npm run deploy` tests, builds and pushes `dist/` to the `gh-pages` branch, which GitHub Pages
+serves. To deploy automatically on every push instead, copy `docs/github-actions-deploy.yml`
+to `.github/workflows/deploy.yml` and set **Pages → Source** to **GitHub Actions** (this needs a
+GitHub login with the `workflow` permission).
 
 ## Scoring assumptions
 
