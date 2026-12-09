@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planSafe, PLAIN_IMPOSSIBLE } from '../src/safe/planner';
+import { planSafe, PLAIN_IMPOSSIBLE, MAX_GAMES } from '../src/safe/planner';
 
 const me = [{ value: 3211, label: '' }];
 
@@ -77,5 +77,44 @@ describe('planSafe speed', () => {
     expect(performance.now() - t0).toBeLessThan(500);
     expect(r.plans.length).toBeLessThanOrEqual(30);
     for (const p of r.plans) expect(p.total).toBe(12_345_678);
+  });
+});
+
+describe('planSafe with 3+ games', () => {
+  const easy = (p: { games: { boardPoints: number }[] }) => p.games.every((g) => g.boardPoints <= 150);
+
+  it('splits a big code into 3 easy games', () => {
+    const remaining = 3211 * 140 * 2 + 3224 * 130;
+    const r = planSafe({ target: remaining, gained: 0, multipliers: me, adBonus: 13 });
+    expect(r.status).toBe('ok');
+    expect(r.plans[0].games.length).toBe(3);
+    expect(easy(r.plans[0])).toBe(true);
+    expect(r.plans[0].total).toBe(remaining);
+  });
+
+  it('uses more games for bigger codes, up to the cap', () => {
+    const remaining = 3211 * 120 * 6 + 3224 * 77;
+    const r = planSafe({ target: remaining, gained: 0, multipliers: me, adBonus: 13 });
+    expect(r.status).toBe('ok');
+    expect(r.plans[0].games.length).toBeGreaterThanOrEqual(6);
+    expect(r.plans[0].games.length).toBeLessThanOrEqual(MAX_GAMES);
+    for (const p of r.plans) {
+      expect(p.total).toBe(remaining);
+      for (const g of p.games) expect(g.boardPoints).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('ranks easy plans before hard ones', () => {
+    const remaining = 3211 * 140 * 2 + 3224 * 130;
+    const r = planSafe({ target: remaining, gained: 0, multipliers: me, adBonus: 13, limit: 200 });
+    const firstHard = r.plans.findIndex((p) => p.hard);
+    const lastEasy = r.plans.map((p) => !p.hard).lastIndexOf(true);
+    if (firstHard !== -1) expect(lastEasy).toBeLessThan(firstHard);
+  });
+
+  it('stays fast when no number of games fits', () => {
+    const t0 = performance.now();
+    planSafe({ target: 999_999_999, gained: 0, multipliers: me, adBonus: 13 });
+    expect(performance.now() - t0).toBeLessThan(500);
   });
 });

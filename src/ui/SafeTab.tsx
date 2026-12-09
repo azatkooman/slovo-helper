@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'preact/hooks';
-import { planSafe, type Multiplier } from '../safe/planner';
+import { planSafe, type Multiplier, type Plan } from '../safe/planner';
 import { useStored } from '../lib/storage';
 import { t } from '../i18n/ru';
 import { NumberTiles } from './NumberTiles';
@@ -139,6 +139,18 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
   );
 }
 
+type Played = Plan['games'][number];
+/** Merge back-to-back identical games so "Игры 1–6, каждая" shows once. */
+function groupGames(games: Played[]): Array<{ g: Played; from: number; count: number }> {
+  const out: Array<{ g: Played; from: number; count: number }> = [];
+  games.forEach((g, i) => {
+    const last = out[out.length - 1];
+    if (last && last.g.boardPoints === g.boardPoints && last.g.multiplier === g.multiplier && last.g.label === g.label) last.count++;
+    else out.push({ g, from: i + 1, count: 1 });
+  });
+  return out;
+}
+
 function Plans({
   result,
   onSolve,
@@ -158,10 +170,16 @@ function Plans({
       {result.status === 'none' && <p class="note bad">{t.statusNone}</p>}
       {result.plans.map((p, i) => (
         <article class={`plan ${i === 0 ? 'best' : ''}`} key={i}>
-          {p.games.map((g, gi) => (
-            <div class="game" key={gi}>
+          {groupGames(p.games).map(({ g, from, count }) => (
+            <div class="game" key={from}>
               <div class="game-meta">
-                <span>{p.games.length > 1 ? t.game(gi + 1) : g.label || t.game(1)}</span>
+                <span>
+                  {count > 1
+                    ? t.games(from, from + count - 1)
+                    : p.games.length > 1
+                      ? t.game(from)
+                      : g.label || t.game(1)}
+                </span>
                 <span>
                   <span class={`ad-pill ${g.withAd ? 'on' : 'off'}`}>{g.withAd ? t.withAd : t.noAd}</span> ×{fmt(g.multiplier)}
                   {p.games.length > 1 && g.label ? `, ${g.label}` : ''}
@@ -186,7 +204,11 @@ function Plans({
             {p.needsBonus && <span class="tag bonus">{t.needsBonus}</span>}
             {p.hard && <span class="tag warn">{t.hard}</span>}
             <span class="check">
-              {t.checked(p.games.map((g) => `${g.boardPoints}×${fmt(g.multiplier)}`).join(' + ') + ` = ${fmt(p.total)}`)}
+              {t.checked(
+                groupGames(p.games)
+                  .map(({ g, count }) => `${count > 1 ? `${count}×(` : ''}${g.boardPoints}×${fmt(g.multiplier)}${count > 1 ? ')' : ''}`)
+                  .join(' + ') + ` = ${fmt(p.total)}`,
+              )}
             </span>
           </div>
         </article>
