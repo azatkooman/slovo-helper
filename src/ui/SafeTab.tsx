@@ -1,5 +1,4 @@
 import { useMemo } from 'preact/hooks';
-import { adBonusForClanLevel } from '../game/adBonus';
 import { planSafe, type Multiplier } from '../safe/planner';
 import { useStored } from '../lib/storage';
 import { t } from '../i18n/ru';
@@ -14,14 +13,14 @@ const toInt = (s: string): number | '' => {
 export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
   const [code, setCode] = useStored<number | ''>('code', '');
   const [gained, setGained] = useStored<number | ''>('gained', 0);
-  const [clanLevel, setClanLevel] = useStored<number | ''>('clanLevel', '');
+  const [adInput, setAdInput] = useStored<number | ''>('adBonus', 13);
   const [mults, setMults] = useStored<Array<{ value: number | ''; label: string }>>('multipliers', [
     { value: '', label: '' },
   ]);
   // Names only matter when there is more than one multiplier to tell apart.
   const showLabels = mults.length > 1;
 
-  const adBonus = clanLevel === '' || clanLevel <= 0 ? 0 : adBonusForClanLevel(clanLevel);
+  const adBonus = adInput === '' ? 0 : adInput;
   const valid: Multiplier[] = mults
     .filter((m) => m.value !== '' && m.value > 0)
     .map((m) => ({ value: m.value as number, label: showLabels ? m.label.trim() : '' }));
@@ -53,13 +52,16 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
           <small>{t.gainedHint}</small>
         </label>
         <label class="field">
-          <span>{t.clanLevel}</span>
-          <input
-            inputMode="numeric"
-            value={clanLevel === '' ? '' : String(clanLevel)}
-            onInput={(e) => setClanLevel(toInt(e.currentTarget.value))}
-          />
-          {adBonus > 0 && <small>{t.adBonus(adBonus)}</small>}
+          <span>{t.adField}</span>
+          <div class="plus-input">
+            <span aria-hidden="true">+</span>
+            <input
+              inputMode="numeric"
+              value={adInput === '' ? '' : String(adInput)}
+              onInput={(e) => setAdInput(toInt(e.currentTarget.value))}
+            />
+          </div>
+          <small>{t.adHint}</small>
         </label>
       </div>
 
@@ -117,8 +119,8 @@ function Plans({ result, onSolve }: { result: ReturnType<typeof planSafe> | null
             <div class="game" key={gi}>
               <div class="game-meta">
                 <span>{p.games.length > 1 ? t.game(gi + 1) : g.label || t.game(1)}</span>
-                <span class={g.withAd ? 'ad' : ''}>
-                  {g.withAd ? t.withAd : t.noAd} ×{fmt(g.multiplier)}
+                <span>
+                  <span class={`ad-pill ${g.withAd ? 'on' : 'off'}`}>{g.withAd ? t.withAd : t.noAd}</span> ×{fmt(g.multiplier)}
                   {p.games.length > 1 && g.label ? `, ${g.label}` : ''}
                 </span>
               </div>

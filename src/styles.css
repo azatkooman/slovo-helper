@@ -103,7 +103,13 @@ button.link { background: none; border: 0; padding: 0; color: var(--letter); tex
 .plan.best { border-color: var(--brass); }
 .game + .game { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed var(--line); }
 .game-meta { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.9rem; color: var(--ink-soft); margin-bottom: 0.45rem; }
-.game-meta .ad { color: var(--brass-deep); font-weight: 500; }
+.game-meta { align-items: center; }
+.ad-pill { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.85rem; }
+.ad-pill.on { background: var(--brass-deep); color: #fff; }
+.ad-pill.off { background: var(--fog); color: var(--ink-soft); }
+.plus-input { display: flex; align-items: center; gap: 0.4rem; }
+.plus-input > span { font-weight: 600; color: var(--ink-soft); }
+.plus-input input { flex: 1; }
 .game-target { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .verb { color: var(--ink-soft); }
 button.solve {
