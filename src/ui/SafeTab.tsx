@@ -1,4 +1,4 @@
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { planSafe, type Multiplier } from '../safe/planner';
 import { useStored } from '../lib/storage';
 import { t } from '../i18n/ru';
@@ -30,6 +30,18 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
     return planSafe({ target: code, gained: gained === '' ? 0 : gained, multipliers: valid, adBonus });
   }, [code, gained, JSON.stringify(valid), adBonus]);
 
+  // Last "played" amount, so a mistaken tap can be undone.
+  const [lastPlayed, setLastPlayed] = useState<{ amount: number; before: number | '' } | null>(null);
+  const markPlayed = (amount: number) => {
+    setLastPlayed({ amount, before: gained });
+    setGained((gained === '' ? 0 : gained) + amount);
+  };
+  const undoPlayed = () => {
+    if (!lastPlayed) return;
+    setGained(lastPlayed.before);
+    setLastPlayed(null);
+  };
+
   const setMult = (i: number, patch: Partial<{ value: number | ''; label: string }>) =>
     setMults(mults.map((m, j) => (j === i ? { ...m, ...patch } : m)));
 
@@ -47,7 +59,10 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
           <input
             inputMode="numeric"
             value={gained === '' ? '' : fmt(gained)}
-            onInput={(e) => setGained(toInt(e.currentTarget.value))}
+            onInput={(e) => {
+              setGained(toInt(e.currentTarget.value));
+              setLastPlayed(null);
+            }}
           />
           <small>{t.gainedHint}</small>
         </label>
@@ -99,12 +114,28 @@ export function SafeTab({ onSolve }: { onSolve: (points: number) => void }) {
         </button>
       </fieldset>
 
-      <Plans result={result} onSolve={onSolve} />
+      {lastPlayed && (
+        <p class="note ok played">
+          {t.playedAdded(fmt(lastPlayed.amount))}{' '}
+          <button class="link" onClick={undoPlayed}>
+            {t.undo}
+          </button>
+        </p>
+      )}
+      <Plans result={result} onSolve={onSolve} onPlayed={markPlayed} />
     </section>
   );
 }
 
-function Plans({ result, onSolve }: { result: ReturnType<typeof planSafe> | null; onSolve: (n: number) => void }) {
+function Plans({
+  result,
+  onSolve,
+  onPlayed,
+}: {
+  result: ReturnType<typeof planSafe> | null;
+  onSolve: (n: number) => void;
+  onPlayed: (amount: number) => void;
+}) {
   if (!result) return <p class="note">{t.statusEmpty}</p>;
   if (result.status === 'done') return <p class="note ok">{t.statusDone}</p>;
   if (result.status === 'over') return <p class="note bad">{t.statusOver(fmt(-result.remaining))}</p>;
@@ -128,8 +159,13 @@ function Plans({ result, onSolve }: { result: ReturnType<typeof planSafe> | null
                 <span class="verb">{t.score}</span>
                 <NumberTiles value={g.boardPoints} size={i === 0 ? 'big' : 'mid'} />
                 <span class="verb">{t.points}</span>
+              </div>
+              <div class="game-actions">
                 <button class="solve" onClick={() => onSolve(g.boardPoints)}>
                   {t.solveOnBoard}
+                </button>
+                <button class="played" onClick={() => onPlayed(g.boardPoints * g.multiplier)}>
+                  ✓ {t.played}
                 </button>
               </div>
             </div>

@@ -32,6 +32,9 @@ export const t = {
   hard: 'сложно за 2 минуты',
   checked: (s: string) => `Проверено: ${s}`,
   solveOnBoard: 'Подобрать слова',
+  played: 'Сыграл',
+  playedAdded: (n: string) => `Добавлено ${n} к «Уже набрано».`,
+  undo: 'Отменить',
 
   // Board
   boardTitle: 'Слова на ровный счёт',
