@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { CELLS, emptyBoard, normalizeLetter, type Board } from '../game/scoring';
+import { emptyBoard, type Board } from '../game/scoring';
+import { parseQuickEntry, quickEntryText } from '../game/boardEntry';
 import type { ExactResult, WordSet } from '../solver/exactSets';
 import type { SolveRequest, SolveResponse } from '../solver/worker';
 import { useStored } from '../lib/storage';
@@ -21,6 +22,7 @@ export function BoardTab({ target, setTarget }: { target: number | ''; setTarget
   const [bonusMode, setBonusMode] = useState(false);
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [open, setOpen] = useState(0);
+  const [shownWord, setShownWord] = useState(0);
 
   const worker = useRef<Worker | null>(null);
   const reqId = useRef(0);
@@ -50,17 +52,19 @@ export function BoardTab({ target, setTarget }: { target: number | ''; setTarget
       worker.current?.postMessage(req);
     }, 150);
     setOpen(0);
+    setShownWord(0);
     return () => clearTimeout(timer);
   }, [JSON.stringify(board), target, rejected.length]);
 
   const sets = state.kind === 'done' ? state.result.sets : [];
   const highlight = useMemo(() => {
-    const set = sets[open];
-    if (!set) return undefined;
+    // One word at a time, so a tile shared by two words never hides a path.
+    const pick = sets[open]?.picks[shownWord];
+    if (!pick) return undefined;
     const m = new Map<number, { order: number; color: number }>();
-    set.picks.forEach((p, wi) => p.path.forEach((tile, k) => m.set(tile, { order: k + 1, color: wi % 5 })));
+    pick.path.forEach((tile, k) => m.set(tile, { order: k + 1, color: shownWord % 5 }));
     return m;
-  }, [sets, open]);
+  }, [sets, open, shownWord]);
 
   return (
     <section>
@@ -97,12 +101,8 @@ export function BoardTab({ target, setTarget }: { target: number | ''; setTarget
             autoCorrect="off"
             spellcheck={false}
             placeholder={t.quickEntryHint}
-            value={board.letters.join('').toUpperCase()}
-            onInput={(e) => {
-              const typed = [...e.currentTarget.value].map(normalizeLetter).filter(Boolean).slice(0, CELLS);
-              const letters = Array.from({ length: CELLS }, (_, i) => typed[i] ?? '');
-              setBoard({ ...board, letters });
-            }}
+            value={quickEntryText(board.letters)}
+            onInput={(e) => setBoard({ ...board, letters: parseQuickEntry(e.currentTarget.value) })}
           />
         </label>
       )}
@@ -130,7 +130,12 @@ export function BoardTab({ target, setTarget }: { target: number | ''; setTarget
         missing={missing}
         target={target}
         open={open}
-        setOpen={setOpen}
+        setOpen={(i) => {
+          setOpen(i);
+          setShownWord(0);
+        }}
+        shownWord={shownWord}
+        setShownWord={setShownWord}
         onReject={(w) => setRejected([...rejected, w])}
       />
     </section>
@@ -143,6 +148,8 @@ function Results({
   target,
   open,
   setOpen,
+  shownWord,
+  setShownWord,
   onReject,
 }: {
   state: State;
@@ -150,6 +157,8 @@ function Results({
   target: number | '';
   open: number;
   setOpen: (i: number) => void;
+  shownWord: number;
+  setShownWord: (i: number) => void;
   onReject: (w: string) => void;
 }) {
   if (missing > 0) return <p class="note">{t.fillBoard(missing)}</p>;
@@ -167,7 +176,15 @@ function Results({
         </p>
       )}
       {result.sets.map((s, i) => (
-        <SetCard key={i} set={s} open={i === open} onOpen={() => setOpen(i)} onReject={onReject} />
+        <SetCard
+          key={i}
+          set={s}
+          open={i === open}
+          onOpen={() => setOpen(i)}
+          shownWord={shownWord}
+          onShowWord={setShownWord}
+          onReject={onReject}
+        />
       ))}
     </div>
   );
@@ -177,11 +194,15 @@ function SetCard({
   set,
   open,
   onOpen,
+  shownWord,
+  onShowWord,
   onReject,
 }: {
   set: WordSet;
   open: boolean;
   onOpen: () => void;
+  shownWord: number;
+  onShowWord: (i: number) => void;
   onReject: (w: string) => void;
 }) {
   return (
@@ -198,11 +219,14 @@ function SetCard({
         <NumberTiles value={set.total} size="small" />
       </button>
       {open && (
-        <ul class="picks">
+        <ul class="picks" aria-label={t.showPathHint}>
           {set.picks.map((p, i) => (
-            <li key={p.word}>
-              <span class={`dot c${i % 5}`} aria-hidden="true" />
-              <b>{p.word}</b> {p.score} {p.usesBonus && <span class="tag bonus">{t.usesBonus}</span>}
+            <li key={p.word} class={i === shownWord ? 'shown' : ''}>
+              <button class="show-path" aria-pressed={i === shownWord} onClick={() => onShowWord(i)}>
+                <span class={`dot c${i % 5}`} aria-hidden="true" />
+                <b>{p.word}</b> {p.score}
+              </button>
+              {p.usesBonus && <span class="tag bonus">{t.usesBonus}</span>}
               <button class="link" onClick={() => onReject(p.word)}>
                 {t.notAccepted}
               </button>

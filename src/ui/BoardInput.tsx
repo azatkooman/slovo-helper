@@ -1,5 +1,6 @@
 import { useRef } from 'preact/hooks';
-import { CELLS, normalizeLetter, type Board, type Bonus } from '../game/scoring';
+import { CELLS, type Board, type Bonus } from '../game/scoring';
+import { applyTileInput } from '../game/boardEntry';
 
 const CYCLE: Bonus[] = [null, 'L2', 'L3', 'W2', 'W3'];
 export const BONUS_LABEL: Record<string, string> = { L2: '×2', L3: '×3', W2: 'с2', W3: 'с3' };
@@ -55,22 +56,10 @@ export function BoardInput({
               onClick={() => bonusMode && cycleBonus(i)}
               onFocus={(e) => !bonusMode && e.currentTarget.select()}
               onInput={(e) => {
-                const raw = e.currentTarget.value;
-                let typed = [...raw].map(normalizeLetter).filter(Boolean);
-                // Old letter still there (not replaced): keep only the new ones.
-                if (typed.length > 1 && typed[0] === letter) typed = typed.slice(1);
-                if (typed.length <= 1) {
-                  const ch = typed[0] ?? '';
-                  setLetter(i, ch);
-                  e.currentTarget.value = ch.toUpperCase();
-                  if (ch) focus(i + 1);
-                  return;
-                }
-                // Several letters at once (paste or fast typing): fill forward.
-                const letters = [...board.letters];
-                typed.slice(0, CELLS - i).forEach((ch, k) => (letters[i + k] = ch));
-                setBoard({ ...board, letters });
-                focus(Math.min(CELLS - 1, i + typed.length));
+                const r = applyTileInput(board.letters, i, e.currentTarget.value);
+                e.currentTarget.value = r.letters[i].toUpperCase();
+                setBoard({ ...board, letters: r.letters });
+                if (r.next !== null) focus(r.next);
               }}
               onKeyDown={(e) => {
                 if (bonusMode) return;

@@ -69,3 +69,13 @@ describe('planSafe', () => {
     expect(seven.needsBonus).toBe(true);
   });
 });
+
+describe('planSafe speed', () => {
+  it('stays fast with a huge code and a tiny multiplier', () => {
+    const t0 = performance.now();
+    const r = planSafe({ target: 12_345_678, gained: 0, multipliers: [{ value: 1, label: '' }, { value: 3, label: '' }], adBonus: 13 });
+    expect(performance.now() - t0).toBeLessThan(500);
+    expect(r.plans.length).toBeLessThanOrEqual(30);
+    for (const p of r.plans) expect(p.total).toBe(12_345_678);
+  });
+});

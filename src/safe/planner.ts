@@ -15,6 +15,8 @@ export const PLAIN_IMPOSSIBLE = new Set([1, 2, 4, 5, 7, 8, 11, 14, 17]);
 /** Above this many board points a 2-minute game gets hard. */
 export const HARD_CEILING = 150;
 const MIN_GAME = 3;
+/** Upper bound on n1 steps per multiplier pair (keeps typing responsive). */
+const MAX_STEPS = 200_000;
 
 type Candidate = { multiplier: number; label: string; withAd: boolean };
 
@@ -71,11 +73,19 @@ export function planSafe(input: {
     }
   }
 
+  // With a ≤ b, total board points n1 + n2 grows with n1, so the best plans
+  // for a pair come first. Stop each pair early so huge codes stay fast.
+  const perPair = Math.max(input.limit ?? 30, 30);
   for (let i = 0; i < cands.length; i++) {
     for (let j = i; j < cands.length; j++) {
       const a = cands[i];
       const b = cands[j];
-      for (let n1 = MIN_GAME; n1 * a.multiplier <= remaining - MIN_GAME * b.multiplier; n1++) {
+      let matches = 0;
+      const maxN1 = Math.min(
+        Math.floor((remaining - MIN_GAME * b.multiplier) / a.multiplier),
+        MIN_GAME + MAX_STEPS,
+      );
+      for (let n1 = MIN_GAME; n1 <= maxN1 && matches < perPair; n1++) {
         const rest = remaining - n1 * a.multiplier;
         if (rest % b.multiplier !== 0) continue;
         const n2 = rest / b.multiplier;
@@ -83,6 +93,7 @@ export function planSafe(input: {
         // Same multiplier twice: keep only n1 <= n2 to skip mirror plans.
         if (i === j && n1 > n2) continue;
         plans.push(makePlan([game(a, n1), game(b, n2)]));
+        matches++;
       }
     }
   }

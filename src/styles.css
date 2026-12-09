@@ -230,3 +230,6 @@ button.solve {
 }
 .field.quick { margin-bottom: 0.9rem; }
 .field.quick input { letter-spacing: 0.12em; text-transform: uppercase; font-size: 1rem; }
+.picks::before { content: attr(aria-label); font-size: 0.8rem; color: var(--ink-soft); }
+.show-path { display: inline-flex; align-items: center; gap: 0.45rem; background: none; border: 1.5px solid transparent; border-radius: 0.5rem; padding: 0.3rem 0.5rem; cursor: pointer; }
+.picks li.shown .show-path { border-color: var(--ink); }
