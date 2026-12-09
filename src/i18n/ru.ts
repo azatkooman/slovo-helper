@@ -16,7 +16,7 @@ export const t = {
   multipliersHint: 'Число из профиля: Профиль → плашка клана',
   multiplierLabel: 'Название множителя',
   multiplierLabelHint: 'Название, можно пусто',
-  addMultiplier: 'Ещё множитель, например с Граалем',
+  addMultiplier: 'Ещё один множитель',
   remove: 'Убрать',
   remaining: (n: string) => `Осталось набрать ${n}`,
   statusDone: 'Сейф уже набран. Больше играть не нужно.',
